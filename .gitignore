@@ -9,8 +9,12 @@ stats.html
 # Installed agent skills and their lockfile — tooling, not part of the
 # extension. .claude/skills holds symlinks into .agents/skills.
 .agents/skills/
-.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
 skills-lock.json
+
+# Screenshots and other evidence from the verify skill.
+.verify/
 
 # Personal editor/agent settings. A shared .claude/settings.json is still
 # committable if we ever want one.

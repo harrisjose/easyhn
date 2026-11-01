@@ -2,11 +2,52 @@
 // --remote-debugging-port=9222, see wxt.config.ts). Zero deps — uses Node's
 // built-in WebSocket (Node 22+).
 //
+//   node scripts/cdp.mjs ready                (re)load the current content script;
+//                                             run again after each code change
 //   node scripts/cdp.mjs nav <url>            navigate the HN tab (or first tab)
 //   node scripts/cdp.mjs shot <out.png>       screenshot at 1280×800 CSS px
 //   node scripts/cdp.mjs eval '<expression>'  evaluate JS in the HN tab
+//   node scripts/cdp.mjs ext-eval '<expr>'    evaluate JS in an extension page
+//                                             (chrome.storage etc. are in scope)
+//   node scripts/cdp.mjs popup <out.png>      screenshot the toolbar popup
+
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const PORT = process.env.CDP_PORT ?? 9222;
+
+// Chrome derives an unpacked extension's id from its absolute path: the first
+// 32 hex digits of its SHA-256, each mapped 0-f -> a-p.
+function devExtensionId() {
+  const hex = createHash('sha256').update(resolve('.output/chrome-mv3-dev')).digest('hex');
+  return [...hex.slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+}
+
+/** Open an extension page in a throwaway tab, run `fn` against it, close it. */
+async function withExtensionPage(path, fn) {
+  const url = `chrome-extension://${devExtensionId()}/${path}`;
+  const res = await fetch(`http://localhost:${PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' });
+  const tab = await res.json();
+  const cdp = await connect(tab.webSocketDebuggerUrl);
+  try {
+    await new Promise((r) => setTimeout(r, 600));
+    return await fn(cdp);
+  } finally {
+    cdp.close();
+    await fetch(`http://localhost:${PORT}/json/close/${tab.id}`);
+  }
+}
+
+async function evaluate(cdp, expression) {
+  const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+  return result.value;
+}
 
 async function pickTarget() {
   const list = await (await fetch(`http://localhost:${PORT}/json/list`)).json();
@@ -42,6 +83,54 @@ async function connect(wsUrl) {
 }
 
 const [, , cmd, arg] = process.argv;
+
+// The dev build registers its content script at runtime, when the background
+// connects to the dev server. That handshake sometimes never happens, leaving
+// HN untouched; register the script ourselves so the page can be checked.
+if (cmd === 'ready') {
+  try {
+    await fetch(`http://localhost:${PORT}/json/version`);
+  } catch {
+    console.error('No dev browser on port ' + PORT + ' — run `pnpm dev` first.');
+    process.exit(1);
+  }
+  const state = await withExtensionPage('popup.html', (cdp) =>
+    evaluate(
+      cdp,
+      // Always re-register: Chrome keeps the script it registered, so a stale
+      // registration would keep serving the build from before your change.
+      `chrome.scripting.unregisterContentScripts().then(async () => {
+        await chrome.scripting.registerContentScripts([{ id: 'hn', matches: ['*://news.ycombinator.com/*'],
+          js: ['content-scripts/hn.js'], css: [], runAt: 'document_start' }]);
+        return 'registered';
+      })`,
+    ),
+  );
+  console.log(`content script ${state}`);
+  process.exit(0);
+}
+
+if (cmd === 'ext-eval') {
+  const value = await withExtensionPage('popup.html', (cdp) => evaluate(cdp, arg));
+  console.log(JSON.stringify(value, null, 2));
+  process.exit(0);
+}
+if (cmd === 'popup') {
+  await withExtensionPage('popup.html', async (cdp) => {
+    const { width, height } = await evaluate(
+      cdp,
+      '(() => { const r = document.querySelector(".ehn-popup").getBoundingClientRect(); return { width: Math.ceil(r.right), height: Math.ceil(r.bottom) }; })()',
+    );
+    const { data } = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      clip: { x: 0, y: 0, width, height, scale: 2 },
+    });
+    writeFileSync(arg, Buffer.from(data, 'base64'));
+  });
+  console.log(`wrote ${arg}`);
+  process.exit(0);
+}
+
 const target = await pickTarget();
 if (!target) {
   console.error('No page target found — is `pnpm dev` running?');
@@ -62,15 +151,16 @@ if (cmd === 'nav') {
     mobile: false,
   });
   await new Promise((resolve) => setTimeout(resolve, 200));
-  // Optional 3rd arg: "x,y,w,h" clip region (CSS px) for a zoomed crop.
+  // Optional 3rd arg: "x,y,w,h" clip region (CSS px, viewport-relative) for a zoomed crop.
   const clipArg = process.argv[4];
   const params = { format: 'png' };
   if (clipArg) {
+    // Relative to the visible viewport; the clip itself is in page coordinates.
     const [x, y, width, height] = clipArg.split(',').map(Number);
-    params.clip = { x, y, width, height, scale: 3 };
+    const scrollY = await evaluate(cdp, 'window.scrollY');
+    params.clip = { x, y: y + scrollY, width, height, scale: 3 };
   }
   const { data } = await cdp.send('Page.captureScreenshot', params);
-  const { writeFileSync } = await import('node:fs');
   writeFileSync(arg, Buffer.from(data, 'base64'));
   console.log(`wrote ${arg}`);
 } else if (cmd === 'eval') {
