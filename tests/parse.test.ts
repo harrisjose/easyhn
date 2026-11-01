@@ -17,6 +17,15 @@ import {
   SUBMIT_URL,
 } from '../src/hn/urls';
 import type { Comment, PageModel } from '../src/types';
+import {
+  INITIAL_REVIEW_STATE,
+  RULES,
+  recordAsk,
+  recordRated,
+  recordThread,
+  shouldAsk,
+  type ReviewState,
+} from '../src/review/prompt';
 
 // Fixtures are real Hacker News HTML captured under tests/fixtures. Refresh
 // them with `pnpm test:fixtures` if HN's markup changes.
@@ -357,6 +366,34 @@ console.log('\n# Site tables agree');
     SUBMIT_URL === `${HN_ORIGIN}/submit` && planTakeover(mk('/submit')) === null,
     `the submit link points at a page easyhn leaves native`,
   );
+}
+
+console.log('\n# Rating ask');
+{
+  const DAY = 24 * 60 * 60 * 1000;
+  const t0 = new Date(2026, 0, 5, 12).getTime();
+  // Read `perDay` threads on each of `days` consecutive days, starting at t0.
+  const read = (days: number, perDay: number, s: ReviewState = INITIAL_REVIEW_STATE) => {
+    for (let d = 0; d < days; d++)
+      for (let i = 0; i < perDay; i++) s = recordThread(s, t0 + d * DAY + i * 60_000);
+    return s;
+  };
+
+  const heavyOneDay = read(1, 40);
+  check(heavyOneDay.days === 1, `many threads in one day count as one day`);
+  check(!shouldAsk(heavyOneDay, t0 + 8 * DAY), `one heavy day is not enough`);
+
+  const regular = read(3, 5);
+  check(!shouldAsk(regular, t0 + 6 * DAY), `not asked in the first week`);
+  check(shouldAsk(regular, t0 + RULES.minAge), `asked after a week of regular use`);
+  check(!shouldAsk(read(3, 4), t0 + 8 * DAY), `not asked below the thread minimum`);
+
+  const asked = recordAsk(regular, t0 + 8 * DAY);
+  check(!shouldAsk(asked, t0 + 20 * DAY), `a sighting holds off the next ask for a month`);
+  check(shouldAsk(asked, t0 + 38 * DAY), `asked again after the gap`);
+  const twice = recordAsk(asked, t0 + 38 * DAY);
+  check(!shouldAsk(twice, t0 + 400 * DAY), `never asked a third time`);
+  check(!shouldAsk(recordRated(regular), t0 + 8 * DAY), `never asked after rating`);
 }
 
 console.log(`\n${failures === 0 ? 'ALL PASS' : failures + ' FAILURE(S)'}`);

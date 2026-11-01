@@ -1443,3 +1443,61 @@ body:has(.ehn-popup) {
 .ehn-popup-link:hover .ehn-popup-link-arrow {
   color: var(--ehn-accent);
 }
+
+/* ---- Rating ask: one more Story row at the end of a list ---- */
+.ehn-review .ehn-rank svg {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.1em;
+}
+/* Sits where a story's vote arrow would, in the "N new" pill's style. */
+.ehn-root a.ehn-review-cta {
+  align-self: center;
+  flex-shrink: 0;
+  font-size: 0.83em;
+  font-weight: 600;
+  color: var(--ehn-accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-pill);
+  padding: 3px 12px;
+  transition: background 0.14s ease;
+}
+.ehn-root a.ehn-review-cta:hover {
+  color: var(--ehn-accent);
+  background: color-mix(in srgb, var(--ehn-accent) 20%, transparent);
+}
+/* In a thread: a footer under the last comment, in the comment heads' type. */
+.ehn-review-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+  color: var(--fg-dim);
+}
+.ehn-root .ehn-review-foot a.ehn-review-cta {
+  font-size: inherit;
+}
+
+/* Settings popover: a standing rating link under the controls. */
+.ehn-root a.ehn-popover-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+  color: var(--fg-dim);
+}
+.ehn-root a.ehn-popover-foot:hover {
+  color: var(--ehn-accent);
+}
+.ehn-popover-foot svg {
+  width: 1.05em;
+  height: 1.05em;
+}

@@ -16,6 +16,7 @@ import {
   CircleHalf,
   Faders,
   Moon,
+  Star,
   Sun,
   UserCircle,
   X,
@@ -73,6 +74,11 @@ export function UserIcon({ className }: IconProps) {
 /** X (formerly Twitter) logo. */
 export function XLogoIcon({ className }: IconProps) {
   return <XLogo className={className} weight="bold" aria-hidden="true" />;
+}
+
+/** Store rating link. */
+export function StarIcon({ className }: IconProps) {
+  return <Star className={className} weight="bold" aria-hidden="true" />;
 }
 
 /** Outward arrow for external / new-tab links. */

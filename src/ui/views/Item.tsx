@@ -8,6 +8,7 @@ import { useNewComments } from '../useNewComments';
 import { CommentNode } from '../components/CommentNode';
 import { Composer } from '../components/Composer';
 import { Prose } from '../components/Prose';
+import { ReviewCard } from '../components/ReviewCard';
 import { UpArrow, Reply } from '../components/icons';
 
 function totalComments(item: ItemPage): number {
@@ -120,6 +121,8 @@ export function Item({ item, loggedIn }: { item: ItemPage; loggedIn: boolean }) 
       {item.comments.map((c) => (
         <CommentNode key={c.id} comment={c} loggedIn={loggedIn} newIds={newIds} />
       ))}
+
+      <ReviewCard onThread />
     </div>
   );
 }

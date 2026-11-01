@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Story } from '@/src/types';
 import { itemUrl } from '@/src/hn/urls';
 import { StoryRow } from '../components/StoryRow';
+import { ReviewCard } from '../components/ReviewCard';
 
 export function StoryList({ stories, moreUrl }: { stories: Story[]; moreUrl?: string }) {
   const [selected, setSelected] = useState(-1);
@@ -66,6 +67,7 @@ export function StoryList({ stories, moreUrl }: { stories: Story[]; moreUrl?: st
           showJobBadge={showJobBadge}
         />
       ))}
+      <ReviewCard />
       {moreUrl && (
         <a className="ehn-more" href={moreUrl}>
           More ↓

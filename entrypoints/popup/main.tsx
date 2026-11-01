@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { useSettings } from '@/src/settings/useSettings';
 import { useApplyTheme } from '@/src/settings/useApplyTheme';
-import { EasyhnMark, YCombinator, XLogoIcon, ExternalArrow } from '@/src/ui/components/icons';
+import { EasyhnMark, YCombinator, XLogoIcon, ExternalArrow, StarIcon } from '@/src/ui/components/icons';
+import { REVIEW_URL } from '@/src/review/store';
 import '@/assets/styles/theme.css';
 
 const LINKS = [
@@ -17,6 +18,9 @@ const LINKS = [
     sub: 'Say hi on X',
     Icon: XLogoIcon,
   },
+  ...(REVIEW_URL
+    ? [{ href: REVIEW_URL, label: 'Rate Easy for Hacker News', sub: 'On the Chrome Web Store', Icon: StarIcon }]
+    : []),
 ];
 
 function Popup() {

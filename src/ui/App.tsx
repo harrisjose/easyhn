@@ -16,7 +16,8 @@ import {
 import { Header } from './components/Header';
 import { SettingsPanel } from './components/SettingsPanel';
 import { AccountPanel } from './components/AccountPanel';
-import { Close } from './components/icons';
+import { Close, StarIcon } from './components/icons';
+import { REVIEW_URL } from '@/src/review/store';
 import { StoryList } from './views/StoryList';
 import { Item } from './views/Item';
 import { SingleComment } from './views/SingleComment';
@@ -119,6 +120,12 @@ function SettingsPopover({
           </button>
         </div>
         <SettingsPanel settings={settings} update={update} />
+        {REVIEW_URL && (
+          <a className="ehn-popover-foot" href={REVIEW_URL} target="_blank" rel="noopener noreferrer">
+            <StarIcon />
+            Rate Easy for Hacker News
+          </a>
+        )}
       </div>
     </div>
   );
