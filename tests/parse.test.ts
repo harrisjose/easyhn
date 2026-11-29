@@ -28,7 +28,8 @@ import {
 } from '../src/review/prompt';
 
 // Fixtures are real Hacker News HTML captured under tests/fixtures. Refresh
-// them with `pnpm test:fixtures` if HN's markup changes.
+// them with `pnpm test:fixtures`; .github/workflows/live-hn.yml does that daily
+// and runs these tests against what it fetched.
 function load(file: string) {
   const html = readFileSync(new URL(`./fixtures/${file}`, import.meta.url), 'utf8');
   return new JSDOM(html).window.document;
@@ -95,6 +96,12 @@ check(s0?.commentCount != null || s0?.isJob, `comments = ${s0?.commentCount}`);
 check(!!s0?.vote.upvoteUrl || s0?.isJob, `vote url present`);
 check(!!list.moreUrl, `More link present`);
 check(!!list.stories.find((s) => s.domain), `a story has a domain`);
+// Every story, not just the first: a selector that stops matching usually
+// blanks a field everywhere, and a check on one story can be dodged by a job ad.
+const posts = list.stories.filter((s) => !s.isJob);
+check(posts.every((s) => !!s.author), `every story has an author`);
+check(posts.every((s) => s.score != null), `every story has a score`);
+check(posts.every((s) => s.commentCount != null), `every story has a comment count`);
 
 console.log('\n# Item page (/item)');
 const itemId = readFileSync(new URL('./fixtures/itemid.txt', import.meta.url), 'utf8').trim();
@@ -103,11 +110,20 @@ check(!!item.story.title, `story title: "${item.story.title?.slice(0, 40)}"`);
 check(item.comments.length > 0, `top-level comments: ${item.comments.length}`);
 const all = flat(item.comments);
 check(!!all.find((c) => c.depth > 0), `found a nested comment`);
-check(!!all.find((c) => c.html && c.author), `a comment has author + html`);
+check(!!item.story.author, `story author = ${item.story.author}`);
+// Only deleted comments lose their author, and they have no body either. A
+// comment with text but no author is the parser missing HN's username link.
+const written = all.filter((c) => c.html);
+check(written.length > 0, `comments with text: ${written.length}`);
+check(written.every((c) => !!c.author), `every comment with text has an author`);
 check(all.every((c) => typeof c.depth === 'number' && c.depth >= 0), `all depths valid`);
 // Timestamps drive the new-comment marks; without them nothing is ever new.
 check(all.every((c) => (c.time ?? 0) > 1e9), `every comment has a unix time`);
-check(!!all[0]?.ageTitle?.includes(String(all[0]?.time)), `time matches the age tooltip`);
+// HN dropped the epoch from the tooltip in Nov 2026, leaving the ISO half.
+check(parseEpoch(all[0]?.ageTitle) === all[0]?.time, `time matches the age tooltip`);
+// Times are what mark comments new, so a wrong zone would mark the wrong ones:
+// the newest comment can't be from the future.
+check(Math.max(...all.map((c) => c.time ?? 0)) <= Date.now() / 1000 + 60, `no comment is in the future`);
 
 console.log('\n# Comment permalink (/item?id=<comment>)');
 const commentId = readFileSync(new URL('./fixtures/commentid.txt', import.meta.url), 'utf8').trim();
@@ -139,6 +155,15 @@ check((profile.karma ?? 0) > 0, `karma = ${profile.karma}`);
 check(!!profile.created, `created = ${profile.created}`);
 check(profile.tab === 'about', `tab = ${profile.tab}`);
 check(!profile.isSelf, `pg is not the logged-out reader`);
+
+console.log('\n# User comments (/threads)');
+const { profile: threads } = pageOf(takeover('/threads', '?id=dang', 'threads.html'), 'profile');
+const own = threads.comments ?? [];
+check(threads.tab === 'comments', `tab = ${threads.tab}`);
+check(own.length > 0, `parsed ${own.length} comments`);
+check(own.some((c) => c.author?.toLowerCase() === 'dang'), `comments are attributed to dang`);
+check(own.filter((c) => c.html).every((c) => !!c.author), `every comment with text has an author`);
+check(own.some((c) => c.onStoryTitle && c.onStoryUrl), `a comment links its story`);
 
 console.log('\n# Failure reasons');
 const empty = new JSDOM('<html><body></body></html>').window.document;
