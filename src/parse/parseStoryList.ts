@@ -1,6 +1,6 @@
 import type { Story } from '@/src/types';
 import { toAbsolute } from '@/src/hn/urls';
-import { parseVote, parseAge, parseCommentCount, domainOf } from './auth';
+import { parseVote, parseAge, parseAuthor, parseCommentCount, domainOf } from './auth';
 
 export interface StoryListResult {
   stories: Story[];
@@ -49,7 +49,7 @@ function parseStoryRow(row: HTMLTableRowElement, titleline: Element): Story | nu
   const score = parseInt(scoreText, 10);
   const hasScore = !!subtext?.querySelector('.score');
 
-  const author = subtext?.querySelector('.hnuser')?.textContent?.trim() || undefined;
+  const author = parseAuthor(subtext);
 
   const { ageText, ageTitle } = parseAge(subtext);
 

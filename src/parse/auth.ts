@@ -12,6 +12,16 @@ export function domainOf(url?: string): string | undefined {
 }
 
 /**
+ * The username in a story's `.subtext` or a comment's `.comhead`. HN used to
+ * mark it with `a.hnuser`; it now renders a plain `user?id=` link, so match
+ * either.
+ */
+export function parseAuthor(scope: Element | null | undefined): string | undefined {
+  const link = scope?.querySelector('a.hnuser, a[href^="user?id="]');
+  return link?.textContent?.trim() || undefined;
+}
+
+/**
  * Read the "N minutes ago" age from an `.age` element inside `scope`. HN renders
  * it as a link with the relative text and an absolute timestamp `title`.
  */

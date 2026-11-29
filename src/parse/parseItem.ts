@@ -1,6 +1,6 @@
 import type { Comment, ItemPage, Story } from '@/src/types';
 import { toAbsolute } from '@/src/hn/urls';
-import { parseVote, parseReplyForm, parseAge, parseCommentCount, domainOf } from './auth';
+import { parseVote, parseReplyForm, parseAge, parseAuthor, parseCommentCount, domainOf } from './auth';
 
 /** Parse an /item page: the story header + its full comment tree. */
 export function parseItem(itemId: string, doc: Document = document): ItemPage | null {
@@ -34,7 +34,7 @@ function parseHeader(row: HTMLTableRowElement, id: string): Story {
   const subtext = row.nextElementSibling?.querySelector('.subtext') ?? undefined;
   const scoreText = subtext?.querySelector('.score')?.textContent ?? '';
   const hasScore = !!subtext?.querySelector('.score');
-  const author = subtext?.querySelector('.hnuser')?.textContent?.trim() || undefined;
+  const author = parseAuthor(subtext);
   const { ageText, ageTitle } = parseAge(subtext);
   const commentCount = parseCommentCount(subtext, id);
 
@@ -95,7 +95,7 @@ export function parseCommentRow(row: HTMLTableRowElement): Comment | null {
     Number(ind?.getAttribute('indent')) ||
     Math.round(Number(ind?.querySelector('img')?.getAttribute('width') ?? 0) / 40);
 
-  const author = row.querySelector('.hnuser')?.textContent?.trim() || undefined;
+  const author = parseAuthor(row.querySelector('.comhead'));
   const { ageText, ageTitle, time } = parseAge(row);
 
   const commtext = row.querySelector('.commtext');

@@ -1,6 +1,6 @@
 import type { UserComment } from '@/src/types';
 import { toAbsolute } from '@/src/hn/urls';
-import { parseVote, parseAge } from './auth';
+import { parseVote, parseAge, parseAuthor } from './auth';
 import { stripReply } from './parseItem';
 
 /**
@@ -15,7 +15,7 @@ export function parseUserComments(doc: Document = document): UserComment[] {
     if (!id) return;
 
     const comhead = row.querySelector('.comhead');
-    const author = comhead?.querySelector('.hnuser')?.textContent?.trim() || undefined;
+    const author = parseAuthor(comhead);
 
     const { ageText, ageTitle } = parseAge(comhead);
 
