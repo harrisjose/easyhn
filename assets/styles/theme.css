@@ -269,6 +269,73 @@ body {
 .ehn-root .ehn-iconbtn:hover {
   color: var(--fg);
 }
+.ehn-search {
+  position: relative;
+  width: 32px;
+  height: 32px;
+}
+.ehn-search-form {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  inline-size: min(16rem, calc(100vw - 10rem));
+  clip-path: inset(-3px -3px -3px calc(100% - 32px) round var(--r-sm));
+  background: transparent;
+  color: var(--fg);
+  border-radius: var(--r-sm);
+}
+.ehn-search-form[data-open="true"] {
+  clip-path: inset(-3px round var(--r-sm));
+  background: var(--bg-sunken);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ehn-search-form {
+    transition: clip-path 100ms ease-out, background-color 100ms ease-out;
+  }
+  .ehn-search-form[data-open="true"] {
+    transition-duration: 160ms;
+  }
+}
+.ehn-search-form input:focus-visible {
+  outline: none;
+}
+.ehn-search-form input:placeholder-shown + .ehn-search-clear {
+  display: none;
+}
+:host([data-theme="dark"]) .ehn-search-clear {
+  color: rgb(255 255 255 / 55%);
+}
+:host([data-theme="dark"]) .ehn-search-clear:is(:hover, :focus-visible) {
+  color: white;
+}
+@media (forced-colors: active) {
+  .ehn-search-form input:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+.ehn-search-form input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+}
+@media (max-width: 46rem) {
+  .ehn-header-inner {
+    grid-template-columns: 1fr auto;
+    row-gap: var(--sp-3);
+  }
+  .ehn-header-right { grid-column: 2; grid-row: 1; }
+  .ehn-nav { grid-column: 1 / -1; padding-inline-start: 0; }
+}
 .ehn-iconbtn svg {
   width: 17px;
   height: 17px;

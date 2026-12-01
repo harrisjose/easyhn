@@ -106,6 +106,8 @@ check(posts.every((s) => s.commentCount != null), `every story has a comment cou
 console.log('\n# Item page (/item)');
 const itemId = readFileSync(new URL('./fixtures/itemid.txt', import.meta.url), 'utf8').trim();
 const { item } = pageOf(takeover('/item', `?id=${itemId}`, 'item.html'), 'item');
+const pastLink = load('item.html').querySelector('.fatitem a.hnpast')?.getAttribute('href');
+check(!!pastLink && item.pastUrl === pastLink, 'preserves HN’s past submissions search URL');
 check(!!item.story.title, `story title: "${item.story.title?.slice(0, 40)}"`);
 check(item.comments.length > 0, `top-level comments: ${item.comments.length}`);
 const all = flat(item.comments);

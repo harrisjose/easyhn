@@ -3,6 +3,8 @@ import type { ProfileTab } from '@/src/types';
 /** The site we take over. Every URL easyhn builds or resolves starts here. */
 export const HN_ORIGIN = 'https://news.ycombinator.com';
 
+export const SEARCH_URL = 'https://hn.algolia.com/';
+
 export function itemUrl(id: string): string {
   return `${HN_ORIGIN}/item?id=${encodeURIComponent(id)}`;
 }

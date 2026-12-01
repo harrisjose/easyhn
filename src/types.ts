@@ -66,6 +66,7 @@ export interface VoteState {
 }
 
 export interface ItemPage {
+  pastUrl?: string;
   story: Story;
   /** Rendered HTML body for text/Ask posts. */
   textHtml?: string;

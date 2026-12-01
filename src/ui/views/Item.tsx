@@ -66,6 +66,7 @@ export function Item({ item, loggedIn }: { item: ItemPage; loggedIn: boolean }) 
           {story.score != null && <span>{story.score} points</span>}
           {story.author && <a href={userUrl(story.author)}>{story.author}</a>}
           {story.ageText && <span title={story.ageTitle}>{story.ageText}</span>}
+          {item.pastUrl && <a href={item.pastUrl}>Past submissions</a>}
           <span className="ehn-item-actions">
             <button
               className={`ehn-vote ehn-vote-lg${voted ? ' voted' : ''}`}

@@ -20,7 +20,10 @@ export function parseItem(itemId: string, doc: Document = document): ItemPage | 
 
   const comments = parseComments(doc);
 
-  return { story, textHtml, comments, commentForm };
+  const pastUrl = toAbsolute(
+    headRow.nextElementSibling?.querySelector('.subtext a.hnpast')?.getAttribute('href'),
+  );
+  return { story, pastUrl, textHtml, comments, commentForm };
 }
 
 function parseHeader(row: HTMLTableRowElement, id: string): Story {

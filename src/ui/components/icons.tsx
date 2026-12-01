@@ -15,6 +15,7 @@ import {
   ChatCircle,
   CircleHalf,
   Faders,
+  MagnifyingGlass,
   Moon,
   Star,
   Sun,
@@ -48,6 +49,10 @@ export function BackArrow({ className }: IconProps) {
 /** Settings toggle — vertical faders / knobs. */
 export function Settings({ className }: IconProps) {
   return <Faders className={className} weight="bold" aria-hidden="true" />;
+}
+
+export function SearchIcon() {
+  return <MagnifyingGlass weight="bold" aria-hidden="true" />;
 }
 
 /** Close (X). */

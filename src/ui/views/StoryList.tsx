@@ -13,7 +13,13 @@ export function StoryList({ stories, moreUrl }: { stories: Story[]; moreUrl?: st
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (isTyping(e)) return;
+      // Window listeners see the shadow host as the target. Inspect the
+      // original control so toolbar input and button activation stay native.
+      const target = e.composedPath()[0];
+      if (target instanceof HTMLElement) {
+        if (target.closest('input, textarea, select') || target.isContentEditable) return;
+        if (e.key === 'Enter' && target.closest('button, a')) return;
+      }
       switch (e.key) {
         case 'j':
           setSelected((i) => Math.min(stories.length - 1, i + 1));
@@ -75,9 +81,4 @@ export function StoryList({ stories, moreUrl }: { stories: Story[]; moreUrl?: st
       )}
     </div>
   );
-}
-
-function isTyping(e: KeyboardEvent): boolean {
-  const t = e.target as HTMLElement | null;
-  return !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
 }
